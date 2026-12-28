@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DSv4.1 单层严格时序泳道图 × 144 核矩阵</title>
+  <style>
+    :root {
+      --background: #ffffff;
+      --foreground: #111827;
+      --card: #ffffff;
+      --content: #f8fafc;
+      --accent: #f1f5f9;
+      --border: #e2e8f0;
+      --muted-foreground: #64748b;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --chart-1: #2563eb;
+      --chart-4: #8b5cf6;
+      --success: #16a34a;
+      --warning: #d97706;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0f1117;
+        --foreground: #f3f4f6;
+        --card: #181b24;
+        --content: #1f2430;
+        --accent: #262c3a;
+        --border: #2e3545;
+        --muted-foreground: #94a3b8;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --chart-1: #60a5fa;
+        --chart-4: #a78bfa;
+        --success: #4ade80;
+        --warning: #fbbf24;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--foreground);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .page {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 16px 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+    h1 {
+      margin: 2px 0 0;
+      font-size: 20px;
+      font-weight: 650;
+      line-height: 1.3;
+    }
+    h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 650;
+      line-height: 1.35;
+    }
+    .muted {
+      color: var(--muted-foreground);
+      font-size: 12px;
+      margin: 2px 0 0;
+    }
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+    .nav-btn {
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--content);
+      color: var(--foreground);
+    }
+    .nav-btn:hover {
+      background: var(--accent);
+    }
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .step-pill {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--content);
+      color: var(--muted-foreground);
+    }
+    .step-pill[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .scroll-x {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .timeline-svg {
+      width: 100%;
+      min-width: 980px;
+      height: auto;
+      display: block;
+    }
+    .step-node {
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .step-node:hover {
+      opacity: 0.9;
+    }
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .split-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 5px;
+      margin-bottom: 4px;
+    }
+    .metric {
+      font-size: 12px;
+      color: var(--muted-foreground);
+      text-align: right;
+    }
+    .zoom-svg {
+      width: 100%;
+      min-width: 440px;
+      height: auto;
+      display: block;
+    }
+    .notes-box {
+      background: var(--content);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    /* Unified 12x12 Matrix */
+    .matrix-wrap {
+      background: var(--content);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      overflow-x: auto;
+    }
+    .matrix-inner {
+      min-width: 390px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .die-band {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .die-band + .die-band {
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+    }
+    .die-label {
+      width: 28px;
+      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted-foreground);
+      text-align: right;
+    }
+    .die-cells {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 3px;
+    }
+    .core-cell {
+      height: 22px;
+      font-size: 12px;
+      line-height: 20px;
+      text-align: center;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div>
+        <div class="eyebrow mono">DSv4.1 · 单 Device L0–L39 · 严格时序 × 物理核泳道 DAG</div>
+        <h1>DSv4.1 一层任务时序图 &amp; 144 核激活矩阵</h1>
+      </div>
+      <div class="legend-row">
+        <span class="legend-item"><span class="swatch" style="background: var(--chart-1)"></span><strong>Shard / 搬运</strong></span>
+        <span class="legend-item"><span class="swatch" style="background: var(--success)"></span><strong>Replica / 闭环</strong></span>
+        <span class="legend-item"><span class="swatch" style="background: var(--warning)"></span><strong>Partial 归约</strong></span>
+        <span class="legend-item"><span class="swatch" style="background: var(--chart-4)"></span><strong>Indexed 动态</strong></span>
+      </div>
+    </header>
+
+    <!-- 1. Strict Time x Physical Core-Band Swimlane DAG -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>单层严格时序泳道图（横轴 = 逻辑时序 T0 → T6，纵轴 = 每 Die 物理核带，同列上下 = 真正并行）</h2>
+          <p class="muted">实线箭头 = 严格先序依赖（必须上游产出后才能启动）；同一时间列内不重叠的泳道在物理核上并行执行。点击任意色块查看详情。</p>
+        </div>
+        <div class="btn-group">
+          <button id="prev-btn" type="button" class="nav-btn">← 上一步</button>
+          <button id="next-btn" type="button" class="nav-btn">下一步 →</button>
+        </div>
+      </div>
+      <div class="scroll-x">
+        <svg id="timeline-svg" viewBox="0 0 1180 315" class="timeline-svg"></svg>
+      </div>
+      <div id="step-pills" class="pills"></div>
+    </section>
+
+    <!-- 2. Bottom Split -->
+    <section class="split-grid">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <span id="zoom-badge" class="badge mono"></span>
+            <h2 id="zoom-title"></h2>
+          </div>
+          <div id="zoom-metric" class="metric mono"></div>
+        </div>
+        <div id="zoom-diagram" class="scroll-x"></div>
+        <div id="zoom-notes" class="notes-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>144 核芯片实时激活矩阵（12 × 12，4 Die）</h2>
+            <p id="chip-subtitle" class="muted"></p>
+          </div>
+        </div>
+        <div id="chip-legend" class="legend-row"></div>
+        <div id="chip-grid" class="matrix-wrap"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      function ownerToCore(owner) {
+        return 36 * Math.floor(owner / 30) + (owner % 30);
+      }
+      function perDieLocalRange(startLocal, countPerDie) {
+        const set = new Set();
+        for (let die = 0; die < 4; die++) {
+          for (let k = 0; k < countPerDie; k++) {
+            set.add(die * 36 + startLocal + k);
+          }
+        }
+        return set;
+      }
+
+      const ALL_ACTIVE = perDieLocalRange(0, 30);  // 120 核 (每 Die 0..29)
+      const CORES_80 = perDieLocalRange(0, 20);    // 80 核  (每 Die 0..19)
+      const CORES_Q64 = perDieLocalRange(0, 16);   // 64 核  (每 Die 0..15)
+      const CORES_KV40 = perDieLocalRange(20, 10); // 40 核  (每 Die 20..29)
+      const CORES_WO64 = perDieLocalRange(14, 16); // 64 核  (每 Die 14..29, 错开 Q 权重)
+
+      const STEPS = [
+        {
+          id: 't0',
+          short: 'T0: HC Norm/QA',
+          badge: 'T0 · 串行起点 · Partial → AllReduce → Replica',
+          badgeColor: 'var(--chart-1)',
+          title: 'T0：层入口 x + pre_mix → HC Norm / QA（80 核）',
+          metric: '依赖：上层 Combine (version L-1) → 解锁 T1 双轨并行',
+          chipSub: '蓝色：每 Die local 0..19（80 核）吃入 x (Shard) 与 pre_mix (Replica)，产出归一化 Hidden 与 QR',
+          roles: { src: CORES_80, dst: new Set(), partial: new Set(), indexed: new Set() },
+          legend: [
+            { color: 'var(--chart-1)', label: '80 核 (local 0..19)：HC Norm & QA' },
+            { color: 'var(--card)', label: '40 活跃核（local 20..29 尚未启动）' },
+          ],
+          notes: [
+            '<strong>严格前置条件：</strong>必须等上一层的 <code>T6 Combine</code> 发布 <code>x(version=L)</code> 与 <code>pre_mix</code> 后才启动。',
+            '<strong>扇出触发：</strong>T0 结束后同时吐出两份数据——<code>Hidden (80×1KB)</code> 喂给下轨 KV，<code>QR (80×132B)</code> 喂给上轨 Q，<strong>触发 T1 两条核带并行</strong>！',
+          ],
+          drawZoom: () => `
+            <svg viewBox="0 0 540 200" class="zoom-svg">
+              <rect x="12" y="14" width="516" height="54" rx="8" fill="var(--content)" stroke="var(--chart-1)" stroke-width="1.5"/>
+              <text x="26" y="36" font-size="13" font-weight="600" fill="var(--foreground)">T0 输入：x [8,4,5120] (80核 Shard) + pre_mix [8,4] (80核 Replica)</text>
+              <text x="26" y="56" font-size="12" fill="var(--muted-foreground)">80 核内完成平方和 Partial → AllReduce (rank 0..79) → 归一化产出 Hidden 与 QR</text>
+
+              <text x="270" y="92" font-size="12" font-weight="600" text-anchor="middle" fill="var(--primary)">▼ T0 完成后同时解锁两条互斥核带并行起跑 ▼</text>
+
+              <rect x="12" y="106" width="246" height="80" rx="8" fill="color-mix(in srgb, var(--success) 12%, transparent)" stroke="var(--success)"/>
+              <text x="26" y="128" font-size="12" font-weight="600" fill="var(--success)">上轨并行（local 0..15 · 64核）</text>
+              <text x="26" y="149" font-size="12" fill="var(--foreground)">K226 QR (80→64) → Q 投影 → K216</text>
+              <text x="26" y="170" font-size="12" fill="var(--muted-foreground)">常驻 WQ 权重，与下轨物理核零冲突</text>
+
+              <rect x="282" y="106" width="246" height="80" rx="8" fill="color-mix(in srgb, var(--warning) 12%, transparent)" stroke="var(--warning)"/>
+              <text x="296" y="128" font-size="12" font-weight="600" fill="var(--warning)">下轨并行（local 20..29 · 40核）</text>
+              <text x="296" y="149" font-size="12" fill="var(--foreground)">K229 Hidden (80→40) → KV K18</text>
+              <text x="296" y="170" font-size="12" fill="var(--muted-foreground)">常驻 WKV 权重，和 Q 同时跑！</text>
+            </svg>
+          `,
+        },
+        {
+          id: 't1_kv',
+          short: 'T1 下轨: K229+KV',
+          badge: 'T1 并行下轨 · redistribute → Partial → AllReduce',
+          badgeColor: 'var(--warning)',
+          title: 'T1 下轨（local 20..29 · 40 核）：K229 → KV 投影 K18 → Window',
+          metric: '与 T1 上轨 Q 投影完全并行 · 内部 3 步严格串行',
+          chipSub: '橙色：每 Die local 20..29（40 KV 核）正在跑 K229+K18 · 浅蓝虚框：同期 0..15 核正并行跑 Q 投影',
+          roles: { src: CORES_Q64, dst: new Set(), partial: CORES_KV40, indexed: new Set() },
+          legend: [
+            { color: 'var(--warning)', label: '本步焦点：40 KV 核 (local 20..29)' },
+            { color: 'var(--chart-1)', label: '同期并行中：64 Q 核 (local 0..15)' },
+          ],
+          notes: [
+            '<strong>串行依赖链：</strong><code>T0 (HC Norm)</code> → <code>K229 (80→40 拼接 2KB)</code> → <code>K18 (40核 Split-K Partial → AllReduce → Replica)</code> → <code>K221 Window 写入</code>。',
+            '<strong>为何能与 Q 并行：</strong>物理核严格隔离（<code>20..29</code> vs <code>0..15</code>），Calendar 互不占坑！',
+          ],
+          drawZoom: () => `
+            <svg viewBox="0 0 540 205" class="zoom-svg">
+              <defs>
+                <marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                  <path d="M1 1L7 4L1 7" fill="none" stroke="var(--warning)" stroke-width="1.6"/>
+                </marker>
+              </defs>
+              <text x="12" y="20" font-size="12" font-weight="600" fill="var(--warning)">T1 下轨严格时序（物理核 local 20..29，与上轨 Q 同时进行）</text>
+
+              <rect x="12" y="34" width="144" height="72" rx="8" fill="color-mix(in srgb, var(--chart-1) 16%, transparent)" stroke="var(--chart-1)"/>
+              <text x="84" y="56" font-size="12" font-weight="600" text-anchor="middle" fill="var(--foreground)">T1a: K229 Hidden</text>
+              <text x="84" y="75" font-size="12" text-anchor="middle" fill="var(--muted-foreground)">80核→40核拼接</text>
+              <text x="84" y="94" font-size="12" text-anchor="middle" fill="var(--chart-1)">redistribute</text>
+
+              <path d="M 156 70 L 194 70" stroke="var(--warning)" stroke-width="2" fill="none" marker-end="url(#a1)"/>
+
+              <rect x="196" y="34" width="166" height="72" rx="8" fill="color-mix(in srgb, var(--warning) 18%, transparent)" stroke="var(--warning)"/>
+              <text x="279" y="56" font-size="12" font-weight="600" text-anchor="middle" fill="var(--foreground)">T1b: KV 投影 K18</text>
+              <text x="279" y="75" font-size="12" text-anchor="middle" fill="var(--muted-foreground)">40核 Split-K Partial</text>
+              <text x="279" y="94" font-size="12" text-anchor="middle" fill="var(--warning)">AllReduce → Replica</text>
+
+              <path d="M 362 70 L 400 70" stroke="var(--warning)" stroke-width="2" fill="none" marker-end="url(#a1)"/>
+
+              <rect x="402" y="34" width="126" height="72" rx="8" fill="color-mix(in srgb, var(--success) 16%, transparent)" stroke="var(--success)"/>
+              <text x="465" y="56" font-size="12" font-weight="600" text-anchor="middle" fill="var(--foreground)">T1c: K221</text>
+              <text x="465" y="75" font-size="12" text-anchor="middle" fill="var(--muted-foreground)">发往 80 Attn 核</text>
+              <text x="465" y="94" font-size="12" text-anchor="middle" fill="var(--success)">KV Ready</text>
+
+              <rect x="12" y="124" width="516" height="66" rx="8" fill="var(--content)" stroke="var(--border)" stroke-dasharray="5 4"/>
+              <text x="26" y="147" font-size="12" font-weight="600" fill="var(--chart-1)">⚡ 与此同时，local 0..15（64 核）正在并行执行上轨：K226 QR → Q 投影 → K216 Query</text>
+              <text x="26" y="170" font-size="12" fill="var(--muted-foreground)">两条支路各自推进，直到在 T2（Retrieval / Sparse Attention）前汇合！</text>
+            </svg>
+          `,
+        },
+        {
+          id: 't1_q',
+          short: 'T1 上轨: K226+Q+K216',
+          badge: 'T1 并行上轨 · Shard → 切2半 × replicas=5',
+          badgeColor: 'var(--success)',
+          title: 'T1 上轨（local 0..15 · 64 核）：K226 → Q 投影 → K216 Query',
+          metric: '与 T1 下轨 KV 投影完全并行 · 产出 2,560 笔 Query 搬运',
+          chipSub: '蓝色：每 Die local 0..15（64 Q 核）→ 绿色：发往 80 Attn 核（橙色为同期并行的 40 KV 核）',
+          roles: { src: CORES_Q64, dst: CORES_80, partial: CORES_KV40, indexed: new Set() },
+          legend: [
+            { color: 'var(--chart-1)', label: '64 Q 源核 (local 0..15)' },
+            { color: 'var(--success)', label: 'K216 目标 (0..19 共 80 核)' },
+            { color: 'var(--warning)', label: '同期并行中：40 KV 核' },
+          ],
+          notes: [
+            '<strong>串行依赖链：</strong><code>T0 (QA Norm)</code> → <code>K226 QR (80→64)</code> → <code>Q 投影 (64核各出 1 Head)</code> → <code>K216 (切2半 × replicas=5 发给 80 Attn 核)</code>。',
+            '<strong>按块提前放行：</strong>K216 每个目标核有独立字节计数器（32,768 B 或本地命中 31,744 B），哪颗核收齐 32 个 Head 就先就绪。',
+          ],
+          drawZoom: () => `
+            <svg viewBox="0 0 540 205" class="zoom-svg">
+              <defs>
+                <marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                  <path d="M1 1L7 4L1 7" fill="none" stroke="var(--success)" stroke-width="1.6"/>
+                </marker>
+              </defs>
+              <text x="12" y="20" font-size="12" font-weight="600" fill="var(--success)">T1 上轨严格时序（物理核 local 0..15，与下轨 KV 同时进行）</text>
+
+              <rect x="12" y="34" width="144" height="72" rx="8" fill="color-mix(in srgb, var(--chart-1) 16%, transparent)" stroke="var(--chart-1)"/>
+              <text x="84" y="56" font-size="12" font-weight="600" text-anchor="middle" fill="var(--foreground)">T1a: K226 QR</text>
+              <text x="84" y="75" font-size="12" text-anchor="middle" fill="var(--muted-foreground)">80核→64核</text>
+              <text x="84" y="94" font-size="12" text-anchor="middle" fill="var(--chart-1)">码 + scale</text>
+
+              <path d="M 156 70 L 194 70" stroke="var(--success)" stroke-width="2" fill="none" marker-end="url(#a2)"/>
+
+              <rect x="196" y="34" width="150" height="72" rx="8" fill="color-mix(in srgb, var(--chart-1) 16%, transparent)" stroke="var(--chart-1)"/>
+              <text x="271" y="56" font-size="12" font-weight="600" text-anchor="middle" fill="var(--foreground)">T1b: Q 投影</text>
+              <text x="271" y="75" font-size="12" text-anchor="middle" fill="var(--muted-foreground)">64核 Split-N</text>
+              <text x="271" y="94" font-size="12" text-anchor="middle" fill="var(--success)">直接出 Shard</text>
+
+              <path d="M 346 70 L 384 70" stroke="var(--success)" stroke-width="2" fill="none" marker-end="url(#a2)"/>
+
+              <rect x="386" y="34" width="142" height="72" rx="8" fill="color-mix(in srgb, var(--success) 18%, transparent)" stroke="var(--success)"/>
+              <text x="457" y="56" font-size="12" font-weight="600" text-anchor="middle" fill="var(--foreground)">T1c: K216 Query</text>
+              <text x="457" y="75" font-size="12" text-anchor="middle" fill="var(--muted-foreground)">64核→80核</text>
+              <text x="457" y="94" font-size="12" text-anchor="middle" fill="var(--success)">2半 × replicas=5</text>
+
+              <rect x="12" y="124" width="516" height="66" rx="8" fill="var(--content)" stroke="var(--border)"/>
+              <text x="26" y="147" font-size="12" font-weight="600" fill="var(--foreground)">为什么 Q 投影不需要 AllReduce？</text>
+              <text x="26" y="170" font-size="12" fill="var(--muted-foreground)">Q 按输出 Head 切分（Split-N），64 核各自算出最终的 1 个 Head（Shard），直接 K216 分发即可。</text>
+            </svg>
+          `,
+        },
+        {
+          id: 't2_ret',
+          short: 'T2: 检索 K138',
+          badge: 'T2 汇合 · 120 核全员参与 · Indexed',
+          badgeColor: 'var(--chart-4)',
+          title: 'T2：K138 Retrieval 稀疏检索（120 核全员汇合）',
+          metric: '仅 Full/Reindex 层执行；Reuse 层跳过直接读旧代次 selection',
+          chipSub: '紫色：全部 120 颗活跃核（每 Die 0..29）汇合，选出 Top-512 KV 索引',
+          roles: { src: new Set(), dst: new Set(), partial: new Set(), indexed: ALL_ACTIVE },
+          legend: [
+            { color: 'var(--chart-4)', label: '120 核全员：K138 Retrieval（Indexed）' },
+          ],
+          notes: [
+            '<strong>严格汇合点：</strong>需等待 T1 的 <code>Index Q / K</code> 算完，才在 120 核上跨核打分合并 Top-512 块，并把 <code>selection</code> 广播给 80 颗 Attention 核。',
+            '<strong>跨层时序复用：</strong>在 C1 Reuse 层（如 L21–23、L25–27），本步不重跑，T3 直接消费上一代（L20/L24）发布的 <code>selection</code>。',
+          ],
+          drawZoom: () => `
+            <svg viewBox="0 0 540 200" class="zoom-svg">
+              <rect x="12" y="14" width="246" height="54" rx="8" fill="var(--content)" stroke="var(--success)"/>
+              <text x="135" y="37" font-size="12" font-weight="600" text-anchor="middle" fill="var(--foreground)">来自 T1 上轨：Index Q Ready</text>
+              <text x="135" y="56" font-size="12" text-anchor="middle" fill="var(--muted-foreground)">(local 0..15)</text>
+
+              <rect x="282" y="14" width="246" height="54" rx="8" fill="var(--content)" stroke="var(--warning)"/>
+              <text x="405" y="37" font-size="12" font-weight="600" text-anchor="middle" fill="var(--foreground)">来自 T1 下轨：KV / Index K Ready</text>
+              <text x="405" y="56" font-size="12" text-anchor="middle" fill="var(--muted-foreground)">(local 20..29)</text>
+
+              <text x="270" y="92" font-size="12" font-weight="600" text-anchor="middle" fill="var(--chart-4)">▼ 两轨汇合 → 120 核全员执行 K138 检索（Full / Reindex 层） ▼</text>
+
+              <rect x="12" y="106" width="516" height="80" rx="8" fill="color-mix(in srgb, var(--chart-4) 14%, transparent)" stroke="var(--chart-4)"/>
+              <text x="26" y="130" font-size="13" font-weight="600" fill="var(--foreground)">输出：Top-512 Selection Header（带代次 version）</text>
+              <text x="26" y="152" font-size="12" fill="var(--muted-foreground)">• L20(v1) / L24(v2) / L28(v3) / L32(v4) / L36(v5) 刷新代次，每代供后续 3 个 Reuse 层共享</text>
+              <text x="26" y="172" font-size="12" fill="var(--muted-foreground)">• 完成后解锁 T3 Sparse Attention（80 核）</text>
+            </svg>
+          `,
+        },
+        {
+          id: 't3_attn',
+          short: 'T3: Sparse Attn',
+          badge: 'T3 · 80 核汇合消费（Query + KV + Selection）',
+          badgeColor: 'var(--chart-4)',
+          title: 'T3：K134 Sparse Attention（80 核消费三路输入）',
+          metric: '依赖：K216 Query + K221 KV + K138 Selection 三路齐备',
+          chipSub: '紫色：每 Die local 0..19（80 核）按动态索引读压缩池并完成 5-lane Softmax 合并',
+          roles: { src: new Set(), dst: new Set(), partial: new Set(), indexed: CORES_80 },
+          legend: [
+            { color: 'var(--chart-4)', label: '80 核 (local 0..19)：Sparse Attention K134' },
+          ],
+          notes: [
+            '<strong>严格三路汇聚：</strong>每颗 Attention 核同时依赖 ① K216 到达的 32 个 Head、② Window/压缩 KV、③ 对应代次的 Top-512 Selection。',
+            '<strong>核间状态合并：</strong>同一 token 半组的 5 颗副本核各算 1/5 KV 的局部注意力状态，再做跨核 Softmax rescale 合并，输出喂给 <code>T4 WO</code>。',
+          ],
+          drawZoom: () => `
+            <svg viewBox="0 0 540 200" class="zoom-svg">
+              <defs>
+                <marker id="a3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                  <path d="M1 1L7 4L1 7" fill="none" stroke="var(--chart-4)" stroke-width="1.6"/>
+                </marker>
+              </defs>
+              <rect x="12" y="16" width="160" height="44" rx="7" fill="var(--content)" stroke="var(--success)"/>
+              <text x="92" y="42" font-size="12" text-anchor="middle" fill="var(--foreground)">① K216 Query (32H)</text>
+
+              <rect x="190" y="16" width="160" height="44" rx="7" fill="var(--content)" stroke="var(--warning)"/>
+              <text x="270" y="42" font-size="12" text-anchor="middle" fill="var(--foreground)">② K221 / 压缩 KV</text>
+
+              <rect x="368" y="16" width="160" height="44" rx="7" fill="var(--content)" stroke="var(--chart-4)"/>
+              <text x="448" y="42" font-size="12" text-anchor="middle" fill="var(--foreground)">③ K138 Selection</text>
+
+              <path d="M 92 60 L 210 106" stroke="var(--chart-4)" stroke-width="1.8" fill="none" marker-end="url(#a3)"/>
+              <path d="M 270 60 L 270 106" stroke="var(--chart-4)" stroke-width="1.8" fill="none" marker-end="url(#a3)"/>
+              <path d="M 448 60 L 330 106" stroke="var(--chart-4)" stroke-width="1.8" fill="none" marker-end="url(#a3)"/>
+
+              <rect x="40" y="110" width="460" height="76" rx="10" fill="color-mix(in srgb, var(--chart-4) 15%, transparent)" stroke="var(--chart-4)" stroke-width="1.6"/>
+              <text x="270" y="135" font-size="13" font-weight="600" text-anchor="middle" fill="var(--foreground)">T3: K134 Sparse Attention（80 核 = 8 token × 2 半组 × 5 份 KV）</text>
+              <text x="270" y="157" font-size="12" text-anchor="middle" fill="var(--muted-foreground)">5 核组内合并 (max, exp_sum, acc) → 输出 Context 喂给 T4 WO 投影</text>
+              <text x="270" y="176" font-size="12" text-anchor="middle" fill="var(--chart-4)">严格在 T4 WO 之前完成</text>
+            </svg>
+          `,
+        },
+        {
+          id: 't4_wo',
+          short: 'T4: WO ReduceScatter',
+          badge: 'T4 · 64 核 Partial → ReduceScatter → 80 核 Shard',
+          badgeColor: 'var(--warning)',
+          title: 'T4：WO 投影 K101（64 核）→ K102 ReduceScatter（80 核）→ HC Post',
+          metric: '严格串行于 T3 Attn 之后 · 完成后解锁 T5 MoE Gate',
+          chipSub: '橙色：64 颗 WO 投影核（错开 Q 权重）· 蓝色：80 颗目标核（local 0..19 各收自己 1/80 Shard）',
+          roles: { src: new Set(), dst: CORES_80, partial: CORES_WO64, indexed: new Set() },
+          legend: [
+            { color: 'var(--warning)', label: '64 核：WO Split-K Partial' },
+            { color: 'var(--chart-1)', label: '80 核：K102 ReduceScatter 输出 Shard' },
+          ],
+          notes: [
+            '<strong>严格时序：</strong><code>T3 Attn</code> → <code>WO Input</code> → <code>K101 WO 投影 (64核 Partial)</code> → <code>K102 ReduceScatter (64→80核，严格 rank 序 FP32 求和转 BF16)</code> → <code>HC Post (80核)</code>。',
+            '<strong>分片提前放行：</strong>K102 的 80 颗目标核各自只要收齐自己那 128 KiB（64 份 Partial）即可先算，不用等其他 79 核。',
+          ],
+          drawZoom: () => `
+            <svg viewBox="0 0 540 200" class="zoom-svg">
+              <defs>
+                <marker id="a4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                  <path d="M1 1L7 4L1 7" fill="none" stroke="var(--warning)" stroke-width="1.6"/>
+                </marker>
+              </defs>
+              <rect x="12" y="24" width="150" height="72" rx="8" fill="color-mix(in srgb, var(--warning) 18%, transparent)" stroke="var(--warning)"/>
+              <text x="87" y="47" font-size="12" font-weight="600" text-anchor="middle" fill="var(--foreground)">T4a: WO K101</text>
+              <text x="87" y="66" font-size="12" text-anchor="middle" fill="var(--muted-foreground)">64核 Split-K</text>
+              <text x="87" y="85" font-size="12" text-anchor="middle" fill="var(--warning)">产出 Partial</text>
+
+              <path d="M 162 60 L 196 60" stroke="var(--warning)" stroke-width="2" fill="none" marker-end="url(#a4)"/>
+
+              <rect x="198" y="24" width="166" height="72" rx="8" fill="color-mix(in srgb, var(--chart-1) 18%, transparent)" stroke="var(--chart-1)"/>
+              <text x="281" y="47" font-size="12" font-weight="600" text-anchor="middle" fill="var(--foreground)">T4b: K102 归约</text>
+              <text x="281" y="66" font-size="12" text-anchor="middle" fill="var(--muted-foreground)">ReduceScatter 64→80</text>
+              <text x="281" y="85" font-size="12" text-anchor="middle" fill="var(--chart-1)">rank 0..63 → Shard</text>
+
+              <path d="M 364 60 L 398 60" stroke="var(--warning)" stroke-width="2" fill="none" marker-end="url(#a4)"/>
+
+              <rect x="400" y="24" width="128" height="72" rx="8" fill="color-mix(in srgb, var(--success) 16%, transparent)" stroke="var(--success)"/>
+              <text x="464" y="47" font-size="12" font-weight="600" text-anchor="middle" fill="var(--foreground)">T4c: HC Post</text>
+              <text x="464" y="66" font-size="12" text-anchor="middle" fill="var(--muted-foreground)">80核 FP64 统计</text>
+              <text x="464" y="85" font-size="12" text-anchor="middle" fill="var(--success)">解锁 T5 Gate</text>
+
+              <rect x="12" y="118" width="516" height="66" rx="8" fill="var(--content)" stroke="var(--border)"/>
+              <text x="26" y="142" font-size="12" font-weight="600" fill="var(--foreground)">和 T1 KV 投影的核心差异</text>
+              <text x="26" y="164" font-size="12" fill="var(--muted-foreground)">KV 要 40 核全副本 → AllReduce；WO 只需回到 80 核切分残差 → ReduceScatter，省去全核广播！</text>
+            </svg>
+          `,
+        },
+        {
+          id: 't5_moe',
+          short: 'T5: Gate+双轨MoE',
+          badge: 'T5 · Gate 扇出 → Routed / Shared 双轨并行',
+          badgeColor: 'var(--success)',
+          title: 'T5：Gate K238（80 核）→ Routed FFN 与 Shared Expert 并行',
+          metric: 'Gate 算完路由后，Routed（动态）与 Shared（40 核）并行跑',
+          chipSub: '蓝色：80 核 Gate / Routed · 绿色：每 Die local 20..29（40 核）并行跑 Shared Expert K244',
+          roles: { src: CORES_80, dst: CORES_KV40, partial: new Set(), indexed: new Set() },
+          legend: [
+            { color: 'var(--chart-1)', label: '80 核 (0..19)：Gate & Routed FFN' },
+            { color: 'var(--success)', label: '40 核 (20..29)：并行 Shared Expert K244' },
+          ],
+          notes: [
+            '<strong>第二次双轨并行：</strong><code>Gate K238</code>（80 核 AllReduce 产出路由）完成后，<strong>Routed Experts</strong> 与 <strong>Shared Expert（local 20..29 · 40 核）</strong>同时执行！',
+            '<strong>跨步依赖：</strong>Shared Expert 输出（K244：40 核各发两半行 → 80 核）与 Routed 输出在 <code>T6 Combine</code> 汇合。',
+          ],
+          drawZoom: () => `
+            <svg viewBox="0 0 540 200" class="zoom-svg">
+              <defs>
+                <marker id="a5" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                  <path d="M1 1L7 4L1 7" fill="none" stroke="var(--success)" stroke-width="1.6"/>
+                </marker>
+              </defs>
+              <rect x="12" y="56" width="136" height="84" rx="8" fill="color-mix(in srgb, var(--warning) 16%, transparent)" stroke="var(--warning)"/>
+              <text x="80" y="82" font-size="12" font-weight="600" text-anchor="middle" fill="var(--foreground)">T5a: Gate K238</text>
+              <text x="80" y="102" font-size="12" text-anchor="middle" fill="var(--muted-foreground)">80核 AllReduce</text>
+              <text x="80" y="122" font-size="12" text-anchor="middle" fill="var(--warning)">产出 Top-K 路由</text>
+
+              <path d="M 148 80 L 194 52" stroke="var(--chart-4)" stroke-width="1.8" fill="none" marker-end="url(#a5)"/>
+              <path d="M 148 116 L 194 146" stroke="var(--success)" stroke-width="1.8" fill="none" marker-end="url(#a5)"/>
+
+              <rect x="196" y="16" width="186" height="68" rx="8" fill="color-mix(in srgb, var(--chart-4) 14%, transparent)" stroke="var(--chart-4)"/>
+              <text x="289" y="40" font-size="12" font-weight="600" text-anchor="middle" fill="var(--foreground)">上轨：Routed Experts</text>
+              <text x="289" y="62" font-size="12" text-anchor="middle" fill="var(--muted-foreground)">Indexed 动态路由专家</text>
+
+              <rect x="196" y="114" width="186" height="68" rx="8" fill="color-mix(in srgb, var(--success) 16%, transparent)" stroke="var(--success)"/>
+              <text x="289" y="138" font-size="12" font-weight="600" text-anchor="middle" fill="var(--foreground)">下轨：Shared Expert K244</text>
+              <text x="289" y="160" font-size="12" text-anchor="middle" fill="var(--muted-foreground)">local 20..29 (40核) 并行</text>
+
+              <path d="M 382 52 L 424 84" stroke="var(--success)" stroke-width="1.8" fill="none" marker-end="url(#a5)"/>
+              <path d="M 382 146 L 424 114" stroke="var(--success)" stroke-width="1.8" fill="none" marker-end="url(#a5)"/>
+
+              <rect x="426" y="56" width="102" height="84" rx="8" fill="color-mix(in srgb, var(--success) 18%, transparent)" stroke="var(--success)"/>
+              <text x="477" y="88" font-size="12" font-weight="600" text-anchor="middle" fill="var(--foreground)">汇合至</text>
+              <text x="477" y="110" font-size="12" font-weight="600" text-anchor="middle" fill="var(--success)">T6 Combine</text>
+            </svg>
+          `,
+        },
+        {
+          id: 't6_combine',
+          short: 'T6: Combine 闭环',
+          badge: 'T6 终点 · 80 核输出下层 version+1 · fused 零暂存',
+          badgeColor: 'var(--success)',
+          title: 'T6：Combine K136（80 核）→ 发布下一层 T0 输入',
+          metric: 'fused 默认 602 Task · 省 1,152 KiB/核 · 耗时 -2.67%',
+          chipSub: '绿色：每 Die local 0..19（80 核）合并 Routed + Shared 分支，产出下层 x & pre_mix',
+          roles: { src: new Set(), dst: CORES_80, partial: new Set(), indexed: new Set() },
+          legend: [
+            { color: 'var(--success)', label: '80 核 (local 0..19)：Combine 输出下层输入' },
+          ],
+          notes: [
+            '<strong>严格闭环：</strong>等 T5 的 Routed 与 Shared 两轨都到达后，先将 Routed 和舍入到 BF16，再加 Shared 分支并舍入到 BF16，发布为 <code>L+1</code> 层的 <code>T0</code> 输入。',
+            '<strong>Lowering 粒度收益：</strong>同一套时序依赖，选 <code>fused</code>（入口 <code>inbox</code> 收包）只需 602 Task、额外暂存 0 B；选 <code>split</code> 要 2,193 Task、多吃每核 1,152 KiB。',
+          ],
+          drawZoom: () => `
+            <svg viewBox="0 0 540 200" class="zoom-svg">
+              <text x="12" y="20" font-size="12" font-weight="600" fill="var(--muted-foreground)">同一份严格时序图 · 三种显式 Task 切分粒度（Lowering）实测对比</text>
+              <rect x="12" y="34" width="516" height="46" rx="8" fill="color-mix(in srgb, var(--success) 15%, transparent)" stroke="var(--success)" stroke-width="1.8"/>
+              <text x="26" y="54" font-size="13" font-weight="600" fill="var(--success)">fused（DSv4.1 默认 · 入口 inbox 收包）</text>
+              <text x="26" y="71" font-size="12" fill="var(--foreground)">602 Task · 额外暂存 0 B · 保留区余量 1.33 MiB · 相对 InCore -2.67%</text>
+
+              <rect x="12" y="90" width="516" height="44" rx="8" fill="var(--content)" stroke="var(--border)"/>
+              <text x="26" y="109" font-size="13" font-weight="600" fill="var(--foreground)">stream（计算与归约按 PE 流水合并）</text>
+              <text x="26" y="126" font-size="12" fill="var(--muted-foreground)">1,989 Task · 额外暂存 1,152 KiB/核 · 保留区余量 205 KiB · +1.81%</text>
+
+              <rect x="12" y="144" width="516" height="44" rx="8" fill="var(--content)" stroke="var(--border)"/>
+              <text x="26" y="163" font-size="13" font-weight="600" fill="var(--foreground)">split（所有通信与归约拆为独立 Task）</text>
+              <text x="26" y="180" font-size="12" fill="var(--muted-foreground)">2,193 Task · 额外暂存 1,152 KiB/核 · 保留区仅剩 71 KiB</text>
+            </svg>
+          `,
+        },
+      ];
+
+      let activeIdx = 0;
+
+      const elTimeline = document.getElementById('timeline-svg');
+      const elPills = document.getElementById('step-pills');
+      const elZoomBadge = document.getElementById('zoom-badge');
+      const elZoomTitle = document.getElementById('zoom-title');
+      const elZoomMetric = document.getElementById('zoom-metric');
+      const elZoomDiagram = document.getElementById('zoom-diagram');
+      const elZoomNotes = document.getElementById('zoom-notes');
+      const elChipSub = document.getElementById('chip-subtitle');
+      const elChipLegend = document.getElementById('chip-legend');
+      const elChipGrid = document.getElementById('chip-grid');
+
+      function drawTimeline() {
+        // Strict Time Axis columns T0..T6 and 3 Physical Core-Band Swimlanes:
+        // Lane 1 (y: 48..126):  local 0..15  (64 cores: Q, Attn/HC/Combine part 1)
+        // Lane 2 (y: 132..196): local 16..19 (16 cores: completes 80 cores with Lane 1)
+        // Lane 3 (y: 212..294): local 20..29 (40 cores: KV, Shared Expert - DISJOINT from Q!)
+        const cols = [
+          { label: 'T0 · 入口', x: 118, w: 122 },
+          { label: 'T1 · 双轨并行 ⚡', x: 256, w: 230 },
+          { label: 'T2 · 检索汇合', x: 502, w: 120 },
+          { label: 'T3 · 注意力', x: 638, w: 116 },
+          { label: 'T4 · WO 归约', x: 770, w: 128 },
+          { label: 'T5 · MoE 双轨 ⚡', x: 914, w: 138 },
+          { label: 'T6 · 闭环', x: 1066, w: 102 },
+        ];
+
+        const blocks = [
+          // T0: spans Lane 1 + Lane 2 = 80 cores (local 0..19)
+          { idx: 0, x: 122, y: 52,  w: 114, h: 140, title: 'HC Norm', sub: '+ QA Norm', meta: '80核 AllReduce', color: 'var(--chart-1)' },
+          // T1 Upper (Lane 1 = local 0..15, 64 cores): K226 -> Q -> K216
+          { idx: 2, x: 262, y: 52,  w: 218, h: 72,  title: 'K226 → Q投影 → K216', sub: '64核 (0..15) · 切2半×5副本', meta: '与下轨 KV 并行', color: 'var(--success)' },
+          // T1 Lower (Lane 3 = local 20..29, 40 cores): K229 -> KV K18 -> K221
+          { idx: 1, x: 262, y: 216, w: 218, h: 72,  title: 'K229 → KV K18 → K221', sub: '40核 (20..29) · AllReduce', meta: '与上轨 Q 并行', color: 'var(--warning)' },
+          // T2: Retrieval spans all 3 lanes = 120 cores
+          { idx: 3, x: 506, y: 52,  w: 112, h: 236, title: 'K138 检索', sub: '120核全员', meta: 'Full/Reindex', color: 'var(--chart-4)' },
+          // T3: Sparse Attn spans Lane 1 + Lane 2 = 80 cores
+          { idx: 4, x: 642, y: 52,  w: 108, h: 140, title: 'K134 Attn', sub: '80核 Indexed', meta: '5-lane 合并', color: 'var(--chart-4)' },
+          // T4: WO K101 + K102 ReduceScatter (64 -> 80) + HC Post
+          { idx: 5, x: 774, y: 52,  w: 120, h: 236, title: 'WO K101/102', sub: '64→80 核', meta: 'ReduceScatter', color: 'var(--warning)' },
+          // T5: Gate (80) -> Routed (upper) + Shared K244 (lower 40)
+          { idx: 6, x: 918, y: 52,  w: 130, h: 140, title: 'Gate + Routed', sub: '80核 AllReduce', meta: '动态路由 FFN', color: 'var(--chart-1)' },
+          { idx: 6, x: 918, y: 216, w: 130, h: 72,  title: 'Shared K244', sub: '40核 (20..29)', meta: '并行专家', color: 'var(--success)' },
+          // T6: Combine spans Lane 1 + Lane 2 = 80 cores
+          { idx: 7, x: 1070, y: 52, w: 96,  h: 140, title: 'Combine', sub: 'K136 · 80核', meta: '→ 下层 T0', color: 'var(--success)' },
+        ];
+        // Note: idx 6 appears twice for T5 (upper+lower parallel), so map block step indices to STEPS[0..6]:
+        // STEPS: 0=t0, 1=t1_kv, 2=t1_q, 3=t2_ret, 4=t3_attn, 5=t4_wo, 6=t5_moe, wait we have 7 STEPS (0..6):
+        // Let's make STEPS length 7: 0=T0, 1=T1_KV, 2=T1_Q, 3=T2_Ret, 4=T3_Attn, 5=T4_WO, 6=T5_MoE, 7=T6_Combine -> wait STEPS has 8 items? Let's check:
+        // STEPS currently has 8 items? Let's count: t0(0), t1_kv(1), t1_q(2), t2_ret(3), t3_attn(4), t4_wo(5), t5_moe(6), t6_combine(7) -> YES 8 items (0..7)!
+
+        // Strict precedence arrows:
+        const arrows = [
+          // T0 -> T1 Upper (QR to Q)
+          { d: 'M 236 88 L 260 88', color: 'var(--success)' },
+          // T0 -> T1 Lower (Hidden to KV via K229)
+          { d: 'M 236 160 C 248 160, 248 252, 260 252', color: 'var(--warning)' },
+          // T1 Upper -> T2 Retrieval
+          { d: 'M 480 88 L 504 88', color: 'var(--success)' },
+          // T1 Lower -> T2 Retrieval
+          { d: 'M 480 252 L 504 252', color: 'var(--warning)' },
+          // T2 -> T3 Attn
+          { d: 'M 618 122 L 640 122', color: 'var(--chart-4)' },
+          // T3 -> T4 WO
+          { d: 'M 750 122 L 772 122', color: 'var(--warning)' },
+          // T4 -> T5 Upper (Gate+Routed)
+          { d: 'M 894 122 L 916 122', color: 'var(--chart-1)' },
+          // T4 -> T5 Lower (Shared Expert)
+          { d: 'M 894 252 L 916 252', color: 'var(--success)' },
+          // T5 Upper -> T6 Combine
+          { d: 'M 1048 106 L 1068 106', color: 'var(--success)' },
+          // T5 Lower -> T6 Combine
+          { d: 'M 1048 252 C 1058 252, 1058 156, 1068 156', color: 'var(--success)' },
+        ];
+
+        elTimeline.innerHTML = `
+          <defs>
+            <marker id="arr-s" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <path d="M1 1L6 3.5L1 6" fill="none" stroke="var(--foreground)" stroke-width="1.4"/>
+            </marker>
+          </defs>
+
+          <!-- Swimlane Backgrounds -->
+          <rect x="4" y="44" width="1172" height="156" rx="8" fill="color-mix(in srgb, var(--chart-1) 5%, var(--content))" stroke="var(--border)"/>
+          <line x1="112" y1="128" x2="1172" y2="128" stroke="var(--border)" stroke-dasharray="3 3"/>
+          <rect x="4" y="208" width="1172" height="88" rx="8" fill="color-mix(in srgb, var(--warning) 5%, var(--content))" stroke="var(--border)"/>
+
+          <!-- Left Swimlane Labels (Physical Cores per Die) -->
+          <text x="14" y="80" font-size="12" font-weight="700" fill="var(--foreground)">local 0..15</text>
+          <text x="14" y="98" font-size="12" fill="var(--muted-foreground)">64核 (16/Die)</text>
+          <text x="14" y="158" font-size="12" font-weight="700" fill="var(--foreground)">local 16..19</text>
+          <text x="14" y="176" font-size="12" fill="var(--muted-foreground)">+16核 = 80核</text>
+
+          <text x="14" y="244" font-size="12" font-weight="700" fill="var(--warning)">local 20..29</text>
+          <text x="14" y="262" font-size="12" fill="var(--muted-foreground)">40核 (10/Die)</text>
+          <text x="14" y="280" font-size="12" fill="var(--muted-foreground)">物理隔离泳道</text>
+
+          <!-- Time Axis Header + Vertical Guidelines -->
+          ${cols.map((c) => `
+            <line x1="${c.x}" y1="30" x2="${c.x}" y2="300" stroke="var(--border)" stroke-dasharray="4 4"/>
+            <text x="${c.x + c.w / 2}" y="22" font-size="12" font-weight="700" text-anchor="middle" fill="var(--primary)">${c.label}</text>
+          `).join('')}
+
+          <!-- Parallel Highlight Brackets on T1 and T5 -->
+          <text x="371" y="170" font-size="12" font-weight="600" text-anchor="middle" fill="var(--muted-foreground)">↕ 物理核完全不重叠 · 同时并行 ↕</text>
+
+          <!-- Precedence Arrows -->
+          ${arrows.map((a) => `<path d="${a.d}" fill="none" stroke="${a.color}" stroke-width="2" marker-end="url(#arr-s)"/>`).join('')}
+
+          <!-- Task Blocks -->
+          ${blocks.map((b) => {
+            const active = b.idx === activeIdx;
+            const sw = active ? 2.8 : 1.4;
+            const bg = active
+              ? `color-mix(in srgb, ${b.color} 24%, var(--card))`
+              : `color-mix(in srgb, ${b.color} 10%, var(--card))`;
+            const cy = b.y + b.h / 2;
+            return `
+              <g class="step-node" data-step="${b.idx}">
+                <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="8"
+                      fill="${bg}" stroke="${active ? 'var(--primary)' : b.color}" stroke-width="${sw}"/>
+                <text x="${b.x + b.w / 2}" y="${cy - 14}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--foreground)">${b.title}</text>
+                <text x="${b.x + b.w / 2}" y="${cy + 6}" font-size="12" text-anchor="middle" fill="var(--muted-foreground)">${b.sub}</text>
+                <text x="${b.x + b.w / 2}" y="${cy + 25}" font-size="12" font-weight="600" text-anchor="middle" fill="${b.color}">${b.meta}</text>
+              </g>
+            `;
+          }).join('')}
+        `;
+
+        elTimeline.querySelectorAll('[data-step]').forEach((g) => {
+          g.addEventListener('click', () => {
+            activeIdx = Number(g.getAttribute('data-step'));
+            render();
+          });
+        });
+      }
+
+      function drawChip(step) {
+        elChipSub.textContent = step.chipSub;
+        elChipLegend.innerHTML = [
+          ...step.legend,
+          { color: 'color-mix(in srgb, var(--border) 55%, transparent)', label: '24 闲置核（每 Die 末 6 核）' },
+        ].map((item) => `
+          <span class="legend-item">
+            <span class="swatch" style="background:${item.color}"></span>
+            <span class="muted" style="margin:0">${item.label}</span>
+          </span>
+        `).join('');
+
+        let html = '<div class="matrix-inner">';
+        for (let die = 0; die < 4; die++) {
+          const base = die * 36;
+          html += `<div class="die-band"><div class="die-label mono">D${die}</div><div class="die-cells">`;
+          for (let local = 0; local < 36; local++) {
+            const coreId = base + local;
+            const isIdle = local >= 30;
+            let bg = 'var(--card)';
+            let fg = 'var(--muted-foreground)';
+            let bd = 'var(--border)';
+            if (isIdle) {
+              bg = 'color-mix(in srgb, var(--border) 45%, transparent)';
+              fg = 'var(--muted-foreground)';
+            } else if (step.roles.indexed.has(coreId)) {
+              bg = 'color-mix(in srgb, var(--chart-4) 30%, var(--card))';
+              bd = 'var(--chart-4)';
+              fg = 'var(--foreground)';
+            } else if (step.roles.partial.has(coreId) && step.roles.dst.has(coreId)) {
+              bg = 'linear-gradient(135deg, color-mix(in srgb, var(--warning) 35%, var(--card)) 50%, color-mix(in srgb, var(--chart-1) 35%, var(--card)) 50%)';
+              bd = 'var(--warning)';
+              fg = 'var(--foreground)';
+            } else if (step.roles.partial.has(coreId)) {
+              bg = 'color-mix(in srgb, var(--warning) 32%, var(--card))';
+              bd = 'var(--warning)';
+              fg = 'var(--foreground)';
+            } else if (step.roles.src.has(coreId) && step.roles.dst.has(coreId)) {
+              bg = 'linear-gradient(135deg, color-mix(in srgb, var(--chart-1) 35%, var(--card)) 50%, color-mix(in srgb, var(--success) 35%, var(--card)) 50%)';
+              bd = 'var(--success)';
+              fg = 'var(--foreground)';
+            } else if (step.roles.dst.has(coreId)) {
+              bg = 'color-mix(in srgb, var(--success) 30%, var(--card))';
+              bd = 'var(--success)';
+              fg = 'var(--foreground)';
+            } else if (step.roles.src.has(coreId)) {
+              bg = 'color-mix(in srgb, var(--chart-1) 30%, var(--card))';
+              bd = 'var(--chart-1)';
+              fg = 'var(--foreground)';
+            }
+            html += `<div class="core-cell mono" style="background:${bg};color:${fg};border-color:${bd}" title="Die ${die} · Core ${coreId}${isIdle ? ' (闲置)' : ''}">${coreId}</div>`;
+          }
+          html += '</div></div>';
+        }
+        html += '</div>';
+        elChipGrid.innerHTML = html;
+      }
+
+      function render() {
+        const step = STEPS[activeIdx];
+        drawTimeline();
+
+        elPills.innerHTML = '';
+        STEPS.forEach((s, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'step-pill';
+          btn.textContent = s.short;
+          btn.setAttribute('aria-pressed', String(idx === activeIdx));
+          btn.addEventListener('click', () => {
+            activeIdx = idx;
+            render();
+          });
+          elPills.appendChild(btn);
+        });
+
+        elZoomBadge.textContent = step.badge;
+        elZoomBadge.style.background = `color-mix(in srgb, ${step.badgeColor} 18%, transparent)`;
+        elZoomBadge.style.color = step.badgeColor;
+        elZoomTitle.textContent = step.title;
+        elZoomMetric.textContent = step.metric;
+        elZoomDiagram.innerHTML = step.drawZoom();
+        elZoomNotes.innerHTML = step.notes.map((n) => `<div>• ${n}</div>`).join('');
+
+        drawChip(step);
+      }
+
+      document.getElementById('prev-btn').addEventListener('click', () => {
+        activeIdx = (activeIdx + STEPS.length - 1) % STEPS.length;
+        render();
+      });
+      document.getElementById('next-btn').addEventListener('click', () => {
+        activeIdx = (activeIdx + 1) % STEPS.length;
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
