@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Linx SoC · 4 Die / 144 Core 与单核结构</title>
+<style>
+:root {
+  --bg:#f4f6f5; --paper:#fff; --surface:#f8faf9; --text:#1d302e; --muted:#5e7370;
+  --line:#d5e1dd; --grid:#e5ede9; --ink:#839b94; --accent:#16745b; --accent-soft:#e8f4ee;
+  --scalar:#816526; --scalar-bg:#f8f0dc; --cube:#366eac; --cube-bg:#e9f1fb;
+  --vec:#7856a6; --vec-bg:#f0ebf8; --cell:#187764; --cell-bg:#e6f4ed;
+  --font:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  font-family:var(--font); color-scheme:light;
+}
+html[data-theme="dark"] {
+  --bg:#101d1b; --paper:#172925; --surface:#1c302b; --text:#e3eeea; --muted:#a4bcb4;
+  --line:#38574b; --grid:#2d453b; --ink:#8ba99c; --accent:#88d3b3; --accent-soft:#294d3d;
+  --scalar:#e5c17c; --scalar-bg:#3a3424; --cube:#9bc1ef; --cube-bg:#253e53;
+  --vec:#c8aae9; --vec-bg:#382e49; --cell:#87d3b4; --cell-bg:#244735;
+  color-scheme:dark;
+}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);line-height:1.65}
+button{font:inherit;cursor:pointer} a{color:var(--accent);text-underline-offset:3px;overflow-wrap:anywhere}
+button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+[hidden]{display:none!important}.shell{max-width:1512px;margin:auto;padding:30px 36px}
+.masthead{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:24px}
+.eyebrow{font:12px ui-monospace,monospace;color:var(--accent);letter-spacing:.13em;margin:0 0 12px}
+h1{font-size:32px;line-height:1.3;font-weight:600;letter-spacing:-.02em;margin:0 0 10px}
+.intro{font-size:14px;color:var(--muted);margin:0;max-width:990px}.top-actions{display:flex;gap:8px;flex-shrink:0}
+.button{background:var(--paper);border:1px solid var(--line);border-radius:7px;color:var(--text);padding:8px 12px;font-size:13px}
+.button:hover{background:var(--accent-soft)}
+.tabs{display:flex;gap:26px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.tab{padding:0 0 12px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font-size:14px}
+.tab[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
+.figure{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.figure-head{padding:18px 22px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.figure-head h2{font-size:15px;font-weight:500;margin:0}.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{background:var(--surface);border:1px solid var(--line);color:var(--muted);font-size:12px;padding:6px 12px;border-radius:6px}
+.pill[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.diagram-scroll{overflow-x:auto;padding:18px 14px 12px}.diagram{display:block;width:100%;min-width:1400px;height:auto}
+.diagram text{font-family:var(--font);fill:var(--text)}.diagram .mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.diagram .title{font-size:23px;font-weight:600}.diagram .label{font-size:16px;font-weight:500}
+.diagram .caption{font-size:14px;fill:var(--muted)}.diagram .micro{font-size:13px;fill:var(--muted)}
+.diagram .capacity{font-size:27px;font-weight:600}.core-boundary{fill:var(--surface);stroke:var(--line);stroke-width:1.6}
+.pe-outline{fill:var(--paper);stroke:var(--ink);stroke-width:1.4}.pe-shell{transition:opacity .15s}
+.node{cursor:pointer;transition:opacity .15s}.node-bg{stroke:var(--line);stroke-width:1.3;fill:var(--paper)}
+.node:hover .node-bg,.node.selected .node-bg{stroke:var(--accent);stroke-width:2.4}
+.node[data-kind="scalar"] .node-bg{fill:var(--scalar-bg)}.node[data-kind="cell"] .node-bg{fill:var(--cell-bg)}
+.node[data-kind="cube"] .node-bg{fill:var(--cube-bg)}.node[data-kind="fixpipe"] .node-bg{fill:var(--scalar-bg)}.node[data-kind="vec"] .node-bg{fill:var(--vec-bg)}
+.node[data-kind="shared"] .node-bg{fill:var(--cell-bg);stroke:var(--cell);stroke-width:1.8}
+.node[data-kind="l1"] .node-bg{fill:var(--cube-bg);stroke:var(--cube);stroke-width:1.8}
+.node[data-kind="shared"]:hover .node-bg,.node[data-kind="shared"].selected .node-bg{stroke-width:3}
+.diagram .wire{stroke:var(--ink);stroke-width:1.5;fill:none}.diagram .control-wire{stroke:var(--scalar);stroke-dasharray:4 4}
+.diagram .wire.active{stroke:var(--accent);stroke-width:2.4}.diagram .muted{opacity:.22}
+.register-lines{fill:none;stroke:var(--cell);stroke-opacity:.3;stroke-width:1}.selection-dot{fill:var(--accent);opacity:0}.selected .selection-dot{opacity:1}
+.figure-foot{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:12px 26px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend{display:flex;gap:8px;align-items:center}.legend-swatch{width:12px;height:12px;border-radius:3px;background:var(--cell-bg);border:1px solid var(--cell)}
+.legend-swatch.cube{background:var(--cube-bg);border-color:var(--cube)}.legend-swatch.vec{background:var(--vec-bg);border-color:var(--vec)}
+.legend-swatch.scalar{background:var(--scalar-bg);border-color:var(--scalar)}.legend-line{width:22px;height:0;border-top:1.5px solid var(--ink)}
+.mobile-hint{display:none;font-size:12px;color:var(--muted);padding:8px 18px 0}
+.overview-strip{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 22px;background:var(--accent-soft);border-top:1px solid var(--line);font-size:13px}
+.overview-strip strong{font-weight:500}.overview-strip span{color:var(--muted)}
+.detail{display:grid;grid-template-columns:1fr 1.25fr .8fr;gap:26px;margin-top:18px;padding:22px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.detail .kicker{font:11px ui-monospace,monospace;letter-spacing:.08em;color:var(--accent);margin:0 0 8px}
+.detail h2{font-size:22px;line-height:1.4;margin:0 0 8px;font-weight:500}.detail p{font-size:13px;margin:0}.detail h3{font-size:12px;font-weight:500;color:var(--muted);margin:0 0 8px}
+.detail ul{font-size:13px;padding-left:18px;margin:0}.detail li{margin-bottom:7px}.detail .sources{display:grid;gap:7px;font-size:12px}
+.scenario{padding:20px 22px;margin-top:18px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.scenario h2{font-size:15px;font-weight:500;margin:0 0 6px}.scenario p{font-size:13px;margin:0;color:var(--muted)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;padding:0;margin:18px 0 0;gap:18px}
+.steps li{border-left:2px solid var(--line);padding-left:12px;font-size:12px}.steps b{display:block;font-weight:500;margin-bottom:6px}.steps span{color:var(--muted)}
+.source-note{font-size:13px;color:var(--muted);margin:24px 0 0}.evidence{margin-top:12px}.evidence summary{font-size:13px;color:var(--muted);cursor:pointer;padding:6px 0}
+.evidence-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px;padding:18px 0;border-top:1px solid var(--line);margin-top:12px}
+.evidence h3{font-size:13px;font-weight:500;margin:0 0 8px}.evidence p,.evidence li{font-size:12px;color:var(--muted)}.evidence ul{margin:0;padding-left:18px}.evidence li{margin:6px 0}
+.pipeline{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:26px}.pipeline h2{font-size:20px;font-weight:500;margin:0 0 8px}.pipeline>p{font-size:13px;color:var(--muted);margin:0 0 24px}
+.pipeline-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}.stage{border:1px solid var(--line);border-radius:8px;padding:20px;background:var(--surface);position:relative}.stage.draft{border-style:dashed}
+.stage:not(:last-child)::after{content:'→';position:absolute;right:-20px;top:35px;color:var(--muted)}.stage .num{font:11px ui-monospace,monospace;color:var(--accent)}.stage h3{font-size:16px;font-weight:500;margin:8px 0}.stage p{font-size:12px;color:var(--muted);margin:0}.stage code{font:11px ui-monospace,monospace;overflow-wrap:anywhere}
+.mapping{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px}.mapping h3{font-size:14px;font-weight:500;margin:0 0 10px}pre{font:12px/1.8 ui-monospace,monospace;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px;overflow-x:auto;margin:0}.mapping-note{font-size:13px;color:var(--muted);padding-top:18px}
+footer{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:1100px){.shell{padding:24px}.detail{grid-template-columns:1fr 1fr}.detail .source-column{grid-column:1/-1}.detail .sources{display:flex;flex-wrap:wrap;gap:8px 20px}.mobile-hint{display:block}}
+@media(max-width:680px){.shell{padding:20px 14px}.masthead{display:block}h1{font-size:27px}.top-actions{margin-top:14px}.tabs{gap:20px}.tab{font-size:13px}.figure-head{padding:16px 16px 0}.detail{display:block;padding:18px}.detail>div+div{margin-top:18px}.steps,.evidence-grid,.mapping,.pipeline-row{grid-template-columns:1fr}.steps{gap:14px}.diagram-scroll{padding:4px 6px 0}.figure-foot,.overview-strip{padding:12px 16px}.pipeline{padding:18px}.stage:not(:last-child)::after{content:'↓';right:50%;top:auto;bottom:-24px}}
+@media print{html[data-theme]{--bg:#fff;--paper:#fff;--surface:#f8faf9;--text:#1d302e;--muted:#5e7370;--line:#d5e1dd;--grid:#e5ede9;--ink:#839b94;--accent:#16745b;--accent-soft:#e8f4ee;--scalar:#816526;--scalar-bg:#f8f0dc;--cube:#366eac;--cube-bg:#e9f1fb;--vec:#7856a6;--vec-bg:#f0ebf8;--cell:#187764;--cell-bg:#e6f4ed;color-scheme:light}.shell{padding:0;max-width:none}.top-actions,.tabs,.pills,.mobile-hint{display:none}.diagram{min-width:0}.diagram-scroll{overflow:visible}.figure{break-inside:avoid}.detail{display:block}.detail>div{margin-bottom:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.soc-overview{margin:24px 28px 12px;padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.soc-heading{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.soc-heading h2{font:500 20px ui-monospace,monospace;margin:0}.soc-total{font-size:14px;color:var(--muted)}.soc-total strong{font-size:27px;color:var(--text);font-weight:600;margin:0 6px}
+.die-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}.die{background:var(--paper);border:1px solid var(--ink);border-radius:10px;padding:20px}
+.die h3{font:500 18px ui-monospace,monospace;margin:0 0 16px}.die-cores{font:14px ui-monospace,monospace;color:var(--muted);padding:16px 0;border-top:1px solid var(--line)}
+.soc-caption{margin:20px 0 0;font-size:12px;color:var(--muted)}
+@media(max-width:800px){.die-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.soc-overview{margin:18px 16px 8px;padding:18px}}
+@media(max-width:420px){.die-grid{gap:10px}.die{padding:14px}.soc-overview{margin:14px 10px 8px;padding:14px}.soc-heading{margin-bottom:14px}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="masthead">
+  <div><p class="eyebrow">LINX SOC / HARDWARE STRUCTURE</p><h1>1 个 SoC · 4 个 Die · 共 144 核</h1><p class="intro">每 PE：1 个标量单元 · 256 KB CELL register · 1 个 Cube · Fixpipe · 3 个 Vec。CELL 为 Cube 提供输入，Cube 经 Fixpipe 写回 CELL；Shared ↔ CELL 双向搬运，Vec 通过 CELL 中转。核外另有 100 MB L1 Buffer，连接 CELL 和 Shared。</p></div>
+  <div class="top-actions"><button class="button" id="theme-toggle" type="button" aria-pressed="false">深色模式</button><button class="button" id="print-button" type="button">打印 / PDF</button></div>
+</header>
+<div class="tabs" role="tablist" aria-label="架构视图">
+  <button class="tab" id="core-tab" role="tab" aria-selected="true" aria-controls="core-panel" type="button">SoC / Core / PE 结构</button>
+  <button class="tab" id="compile-tab" role="tab" aria-selected="false" aria-controls="compile-panel" tabindex="-1" type="button">IR → 指令的编译映射</button>
+</div>
+<section id="core-panel" role="tabpanel" aria-labelledby="core-tab">
+  <div class="figure">
+
+    <section class="soc-overview" aria-labelledby="soc-title">
+      <div class="soc-heading"><h2 id="soc-title">LINX SoC</h2><span class="soc-total"><strong>4</strong> Die · 共 <strong>144</strong> Core</span></div>
+      <div class="die-grid" aria-label="SoC 内的四个 Die；核数总计 144，各 Die 分配未指定">
+        <article class="die" data-die="0"><h3>Die 0</h3><div class="die-cores">Core 阵列</div></article>
+        <article class="die" data-die="1"><h3>Die 1</h3><div class="die-cores">Core 阵列</div></article>
+        <article class="die" data-die="2"><h3>Die 2</h3><div class="die-cores">Core 阵列</div></article>
+        <article class="die" data-die="3"><h3>Die 3</h3><div class="die-cores">Core 阵列</div></article>
+      </div>
+      <p class="soc-caption">四个 Die 合计 144 核。<a href="#core-diagram">下方展开单个 Core</a>，包含 4 个 PE、Shared register 及连接核外 L1 的通路。</p>
+    </section>
+    <div class="figure-head"><h2>单核结构 · 点击内部单元查看说明</h2><div class="pills" role="group" aria-label="结构关注范围">
+      <button class="pill" data-mode="all" type="button" aria-pressed="true">完整 Core</button>
+      <button class="pill" data-mode="pe0" type="button" aria-pressed="false">PE 0 内部</button>
+      <button class="pill" data-mode="shared" type="button" aria-pressed="false">Shared / CELL 搬运</button>
+      <button class="pill" data-mode="l1" type="button" aria-pressed="false">L1 通路</button>
+    </div></div>
+    <div class="mobile-hint">左右滑动查看完整结构；四个 PE 分为上下两组，共享寄存器居中，核外 L1 位于右侧。</div>
+    <div class="diagram-scroll" tabindex="0" role="region" aria-label="Core 结构图，可横向滚动">
+      <svg id="core-diagram" class="diagram" viewBox="0 0 1680 1160" xmlns="http://www.w3.org/2000/svg" role="group" aria-labelledby="svg-title svg-desc">
+        <title id="svg-title">Linx core、共享寄存器与核外 L1 Buffer</title>
+        <desc id="svg-desc">PE 0、PE 1、PE 2、PE 3 各自包含一个标量单元、一组 256 KB CELL register、一个 Cube 和三个 Vec 执行单元：v-int、v-fma、v-lnexp。四个 PE 的 Cube 直接访问核内唯一的一组 256 KB Shared register。每个 PE 的 CELL register 向 Cube 提供输入，Cube 通过 Fixpipe 将结果写回 CELL register。Shared register 与各 PE 的 CELL register 之间有双向搬运通路，三个 Vec 通过 CELL 中转，既从 CELL 读取数据，也将结果写回 CELL；没有直接连接 Shared register。Core 边界外还有一个 100 MB 的 L1 Buffer，与四个 PE 的 CELL register 以及核内 Shared register 分别连接。L1 连线仅表示连通关系，未指定传输方向、物理端口和总线拓扑。</desc>
+        <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M1 1L7 4L1 7" fill="none" stroke="context-stroke" stroke-width="1.3"/></marker></defs>
+        <rect class="core-boundary" x="18" y="18" width="1324" height="1104" rx="18"/>
+        <text class="label mono" x="48" y="56">LINX CORE</text><text class="caption" x="1312" y="56" text-anchor="end">4 × PE</text>
+        <g id="pe-nodes"></g>
+        <g id="shared-connections"></g>
+        <g id="l1-connections"></g>
+        <g class="node" data-node="shared" data-kind="shared" role="button" tabindex="0" aria-label="全核唯一的 256 KB Shared register，直连 Cube，并与各 PE 的 CELL register 双向搬运" aria-pressed="false">
+          <rect class="node-bg" x="48" y="558" width="1264" height="72" rx="10"/>
+          <text class="title mono" x="80" y="603">Shared register</text><text class="caption" x="680" y="601" text-anchor="middle">四 PE 共享</text>
+          <text class="capacity mono" x="1280" y="603" text-anchor="end">256 KB</text><circle class="selection-dot" cx="1295" cy="577" r="4"/>
+        </g>
+        <g class="node" data-node="l1" data-kind="l1" role="button" tabindex="0" aria-label="核外 100 MB L1 Buffer，连接四个 CELL register 和 Shared register" aria-pressed="false">
+          <rect class="node-bg" x="1450" y="60" width="196" height="1074" rx="14"/>
+          <text class="title mono" x="1548" y="526" text-anchor="middle">L1 Buffer</text>
+          <text class="capacity mono" x="1548" y="574" text-anchor="middle">100 MB</text>
+          <text class="caption" x="1548" y="610" text-anchor="middle">核外</text>
+          <circle class="selection-dot" cx="1628" cy="80" r="4"/>
+        </g>
+      </svg>
+    </div>
+    <div class="overview-strip"><strong>输入：CELL → Cube · 写回：Cube → Fixpipe → CELL</strong><span>寄存器：4 × 256 KB CELL（各 PE 私有）＋ 1 × 256 KB Shared · 核外 L1：100 MB</span></div>
+    <div class="figure-foot"><span class="legend"><i class="legend-swatch scalar"></i>标量单元</span><span class="legend"><i class="legend-swatch"></i>寄存器</span><span class="legend"><i class="legend-swatch cube"></i>Cube</span><span class="legend"><i class="legend-swatch vec"></i>三个 Vec 单元</span><span class="legend">Fixpipe：Cube → CELL 写回组件</span><span class="legend"><i class="legend-swatch cube"></i>核外 L1 Buffer</span><span class="legend"><i class="legend-line"></i>逻辑连接；不指定物理端口 / 总线</span></div>
+  </div>
+  <aside class="detail" id="inspector" aria-label="所选模块说明" aria-live="polite" aria-atomic="true"></aside>
+  <section class="scenario" aria-live="polite" aria-atomic="true"><h2 id="scenario-title"></h2><p id="scenario-description"></p><ol class="steps" id="scenario-steps"></ol></section>
+</section>
+  <section id="compile-panel" role="tabpanel" aria-labelledby="compile-tab" hidden>
+    <div class="pipeline">
+      <h2>软件编译链与 core 硬件分开展示</h2>
+      <p>左侧 PTOAS → Linx IR 流程来自两份设计草案；右侧 C++ wrapper 与 bundle 生成可在当前仓库中找到。编译阶段不属于 core 内部硬件。</p>
+      <div class="pipeline-row">
+        <article class="stage draft"><span class="num">01 / DESIGN DRAFT</span><h3>PTO Tile IR</h3><p><code>loc=local/shared</code><br>类型、布局、有效区域、角色推导<br>无 Tile 地址规划，无显式同步 op</p></article>
+        <article class="stage draft"><span class="num">02 / PROPOSED LOWERING</span><h3>校验与 EmitC</h3><p>检查形状、角色、Shared 生命周期及组装覆盖，计划输出包含 TileOP 头文件的 C++。</p></article>
+        <article class="stage"><span class="num">03 / REPOSITORY</span><h3>C++ TileOP API</h3><p><code>common/pto_tileop.hpp</code><br><code>jcore/template_asm.hpp</code><br>模板约束与内联汇编 wrapper</p></article>
+        <article class="stage"><span class="num">04 / MATCHED TOOLCHAIN</span><h3>Linx clang → 指令</h3><p><code>BSTART … B.DIM …</code><br><code>B.IOT / B.IOS / B.IOR</code><br>编码为 TileOp bundle，在目标执行</p></article>
+      </div>
+      <div class="mapping">
+        <div><h3>IR 声明 → C++ 类型（示意）</h3><pre>!pto.tile_buf&lt;local, 32x32xf32,
+              blayout=m32&gt;
+           ↓ 角色推导为 Vec 时
+VecTileM32&lt;float, 32, 32&gt;
+
+!pto.tile_buf&lt;shared, …, slot=0&gt;
+           ↓ 显式架构槽位路径
+SharedTileSlot&lt;0, LocalTileType&gt;</pre></div>
+        <div><h3>C++ 操作 → bundle 字段（语义分组）</h3><pre>TLOAD / TADD / TMATMUL / TSTORE
+           ↓ 配套 Linx 编译器
+BSTART     操作和类型
+B.DIM      维度
+B.DATR     布局等属性（按操作需要）
+B.IOT      Local Tile 操作数
+B.IOS      Shared Tile 操作数
+B.IOR      GM 地址等标量绑定</pre></div>
+      </div>
+      <p class="mapping-note">VEC / SFU / TLSU 是操作分类中的名称，TEPL 是 wrapper 使用的编译 carrier。硬件单元的层级和数量以主图为准；这里不建立 API 分类到 v-int / v-fma / v-lnexp 的逐条映射。上面的 bundle 字段仅解释角色，不代表每条操作都包含所有字段或使用同一顺序。</p>
+      <p class="mapping-note">IR 的 local/shared 是存储类；C++ 模板中的 Vec / Left / Right 还包含兼容性的操作数角色。它们不应被画成互相隔离的物理存储区。</p>
+    </div>
+  </section>
+<p class="source-note" id="hardware-source"><strong>硬件组成依据：</strong>用户提供的 Core / PE 结构。数量、容量、归属与直接访问路径按该结构绘制；软件 API 及 IR 的说明来自仓库和两份草案。</p>
+<details class="evidence">
+  <summary>查看依据与软件映射边界</summary>
+  <div class="evidence-grid">
+    <div><h3>硬件组成</h3><ul>
+      <li>一个 SoC 包含 4 个 Die，共计 144 个 Core；各 Die 的核数分配尚未指定。</li>
+      <li>每个 Core 有 4 个 PE。</li>
+      <li>每个 PE 内有 1 个标量单元、256 KB CELL register、1 个 Cube，以及 v-int、v-fma、v-lnexp 三个 Vec。</li>
+      <li>核内另有 256 KB Shared register。计算单元中 Cube 可以直接访问，Vec 必须通过 CELL 中转；Shared 与 CELL 之间另有双向搬运通路。</li>
+      <li>CELL → Cube 是输入通路，与 Cube → Fixpipe → CELL 的写回通路分别绘制。</li>
+      <li>Core 边界外有一个 100 MB L1 Buffer，与四个 PE 的 CELL register 及核内 Shared register 分别有通路。L1 连线表示连通关系，不额外指定传输方向或端口数。</li>
+      <li>各 PE 的 Cube → CELL register 写回路径经过 Fixpipe；图中独立的结果通路表示 Cube → Fixpipe → CELL。</li>
+      <li>图上容量标注对应整组寄存器资源。API 中单个 Tile 的容量、shape 和 valid region 属于另一层描述。</li>
+    </ul></div>
+    <div><h3>软件资料</h3><ul>
+      <li><a href="linx-tile-ir-manual.md">IR 手册</a>和<a href="linx-tile-ir-op-reference.md">op 参考</a>为设计草案，包含类型、布局和拟议 lowering 规则。</li>
+      <li><a href="tileop-usage/concepts/local-and-shared-tile.md">Local / Shared 契约</a>与<a href="tileop-usage/tlsu/load-store-move/TMOV.md">TMOV 接口</a>描述软件可表达的共享与传输关系。</li>
+      <li><a href="tileop-usage/generated/engines.md">操作分类</a>中的 VEC / SFU / TLSU 名称不直接确定物理单元数量。具体 op 如何分派到三个 Vec，需进一步的映射资料。</li>
+      <li><a href="../include/jcore/template_asm.hpp">wrapper 源码</a>与<a href="tileop-usage/support-status.md">支持状态</a>用于核对可用接口；本图连线表达逻辑关系。</li>
+    </ul></div>
+  </div>
+</details>
+<footer><span>结构：用户提供的硬件组成 · 软件参考：Linx-TileOP-API / PTO ISA 0.58.7</span><span>离线 HTML · 点击模块 · 深浅色模式 · 打印</span></footer>
+</main>
+<script>
+(() => {
+  'use strict';
+  const svg = document.getElementById('core-diagram');
+  const ns = 'http://www.w3.org/2000/svg';
+  function svgEl(tag, attrs, text) {
+    const node = document.createElementNS(ns, tag);
+    Object.entries(attrs).forEach(([key,value]) => node.setAttribute(key,value));
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function textAt(parent, x, y, label, cls='label', anchor='start') {
+    parent.append(svgEl('text',{x,y,class:cls,'text-anchor':anchor},label));
+  }
+  function wire(parent, id, path, control=false, bidirectional=true, endpoints={}) {
+    const attrs={class:'wire'+(control?' control-wire':''),'data-wire':id,d:path,...endpoints};
+    if (bidirectional) { attrs['marker-start']='url(#arrow)'; attrs['marker-end']='url(#arrow)'; }
+    else if (endpoints['data-to'] && !endpoints['data-undirected']) attrs['marker-end']='url(#arrow)';
+    parent.append(svgEl('path',attrs));
+  }
+  const peRoot = document.getElementById('pe-nodes');
+  const sharedWires = document.getElementById('shared-connections');
+  function block(parent, pe, kind, x, y, width, height, name, sublabel) {
+    const id='pe'+pe+'-'+kind;
+    const group=svgEl('g',{class:'node','data-node':id,'data-pe':pe,'data-kind':kind.startsWith('v-')?'vec':kind,role:'button',tabindex:0,'aria-pressed':'false','aria-label':'PE '+pe+' · '+name+(sublabel?' · '+sublabel:'')});
+    group.append(svgEl('rect',{class:'node-bg',x,y,width,height,rx:7}));
+    group.append(svgEl('circle',{class:'selection-dot',cx:x+width-12,cy:y+11,r:3}));
+    if(kind==='cell') {
+      textAt(group,x+24,y+34,name,'label mono');
+      textAt(group,x+width-24,y+62,'256 KB','capacity mono','end');
+    } else if(kind==='scalar') {
+      textAt(group,x+width/2,y+31,'Scalar','label mono','middle');
+      textAt(group,x+width/2,y+54,'标量单元','micro','middle');
+    } else {
+      textAt(group,x+width/2,y+height/2+6,name,kind==='cube'?'title mono':'label mono','middle');
+    }
+    parent.append(group);
+  }
+  for(let pe=0;pe<4;pe++) {
+    const x=48+(pe%2)*656, y=pe<2?100:674, prefix='pe'+pe+'-';
+    const shell=svgEl('g',{class:'pe-shell','data-pe-shell':pe});
+    shell.append(svgEl('rect',{class:'pe-outline',x,y,width:608,height:414,rx:14}));
+    textAt(shell,x+24,y+35,'PE '+pe,'title mono');
+    block(shell,pe,'scalar',x+24,y+62,140,70,'Scalar','标量单元');
+    wire(shell,prefix+'control',`M${x+172} ${y+97}H${x+208}`,true,false);
+    block(shell,pe,'cell',x+216,y+62,344,90,'CELL register','256 KB · PE 私有');
+    // Separate input and result lanes leave Fixpipe and every port unobscured.
+    wire(shell,prefix+'cell-cube',`M${x+240} ${y+160}V${y+224}H${x+132}V${y+264}`,false,false,{'data-from':prefix+'cell','data-to':prefix+'cube'});
+    block(shell,pe,'cube',x+56,y+272,152,96,'Cube','直接访问 Shared；结果经 Fixpipe 写回 CELL');
+    wire(shell,prefix+'cube-fixpipe',`M${x+216} ${y+320}H${x+242}`,false,false,{'data-from':prefix+'cube','data-to':prefix+'fixpipe'});
+    block(shell,pe,'fixpipe',x+250,y+294,120,52,'Fixpipe','Cube → CELL 写回');
+    wire(shell,prefix+'fixpipe-cell',`M${x+310} ${y+286}V${y+176}H${x+360}V${y+160}`,false,false,{'data-from':prefix+'fixpipe','data-to':prefix+'cell'});
+    // Vec access remains attached to CELL on its own right-hand lane.
+    wire(shell,prefix+'vec-spine',`M${x+500} ${y+160}V${y+174}H${x+404}V${y+346}`,false,false,{'marker-start':'url(#arrow)'});
+    ['v-int','v-fma','v-lnexp'].forEach((kind,j)=>{
+      const vy=y+196+j*64;
+      wire(shell,prefix+kind,`M${x+404} ${vy+22}H${x+418}`,false,true,{'data-from':prefix+'cell','data-to':prefix+kind});
+      block(shell,pe,kind,x+426,vy,136,44,kind,'经 CELL register 中转');
+    });
+    peRoot.append(shell);
+    if(pe<2) {
+      wire(sharedWires,prefix+'shared',`M${x+132} ${y+376}V550`,false,true,{'data-from':prefix+'cube','data-to':'shared'});
+      wire(sharedWires,prefix+'cell-shared',`M${x+568} ${y+107}H${x+584}V550`,false,true,{'data-from':prefix+'cell','data-to':'shared'});
+    } else {
+      // Lower PE access routes start at the central Shared register.
+      wire(sharedWires,prefix+'shared',`M${x+48} ${y+320}H${x-16}V${y-20}H${x+56}V638`,false,true,{'data-from':prefix+'cube','data-to':'shared'});
+      wire(sharedWires,prefix+'cell-shared',`M${x+568} ${y+107}H${x+584}V638`,false,true,{'data-from':prefix+'cell','data-to':'shared'});
+    }
+  }
+  // L1 routes use the free lanes above and below the PE rows.
+  // They are connectivity-only edges; their direction is not specified here.
+  const l1Wires=document.getElementById('l1-connections');
+  for(let pe=0;pe<4;pe++) {
+    const x=48+(pe%2)*656, y=pe<2?100:674;
+    const lane=pe===0?68:pe===1?84:pe===2?1114:1098;
+    const path=pe<2
+      ? `M${x+432} ${y+54}V${lane}H1442`
+      : `M${x+568} ${y+126}H${x+600}V${lane}H1442`;
+    wire(l1Wires,'pe'+pe+'-l1',path,false,false,{'data-from':'pe'+pe+'-cell','data-to':'l1','data-undirected':'true'});
+  }
+  wire(l1Wires,'shared-l1','M1320 594H1442',false,false,{'data-from':'shared','data-to':'l1','data-undirected':'true'});
+  const refs={
+    hardware:['硬件组成 · 用户提供','#hardware-source'],
+    manual:['IR 手册（设计草案）','linx-tile-ir-manual.md'],
+    ops:['IR op 参考（设计草案）','linx-tile-ir-op-reference.md'],
+    shared:['Local / Shared 契约','tileop-usage/concepts/local-and-shared-tile.md'],
+    move:['Local ↔ Shared 搬运 API','tileop-usage/tlsu/load-store-move/TMOV.md'],
+    catalog:['API 操作分类','tileop-usage/generated/engines.md'],
+    tile:['Tile 类型','../include/common/pto_tile.hpp'],
+    asm:['TileOP wrapper 源码','../include/jcore/template_asm.hpp']
+  };
+  const info={
+    core:{title:'Core 的直接访问与写回路径',label:'CORE / HARDWARE',description:'每个 PE 的 CELL 向 Cube 提供输入，Cube 结果经过 Fixpipe 写回 CELL。Shared 既连接 Cube，也与 CELL 双向搬运；Vec 通过 CELL 中转。',facts:['SoC 包含 4 个 Die，共计 144 核；这里展开其中一个 Core。','每 PE：一个标量单元、256 KB CELL register、一个 Cube、Fixpipe 和三个 Vec。','Cube 直接访问 Shared；每个 PE 另有 Shared ↔ CELL 双向搬运通路。','核外 100 MB L1 Buffer 分别连接四个 CELL register 和 Shared register；Vec 通过 CELL 中转。'],refs:['hardware']},
+    shared:{title:'Shared register · 256 KB',label:'CORE-SHARED REGISTER / TWO PATHS',description:'这组核内寄存器由四个 PE 共享，分别连接各 PE 的 Cube 和 CELL register。',facts:['Cube 可直接访问 Shared；另一条双向通路负责 Shared ↔ CELL 搬运。','Vec 无 Shared register 直连接口，需要通过 CELL register 中转。','Shared register 另有连接核外 100 MB L1 Buffer 的通路。'],refs:['hardware','shared']},
+    l1:{title:'L1 Buffer · 100 MB',label:'OUTSIDE THE CORE',description:'一个位于 Core 边界外的 100 MB L1 Buffer，连接四个 PE 的 CELL register 及核内 Shared register。',facts:['图中右侧独立区域表示核外 L1，容量按用户给出的 100 MB 标注。','五条连线分别连接 PE 0–3 的 CELL register 和 Shared register。','连线表示逻辑连通关系，不指定传输方向、端口数量或总线拓扑。'],refs:['hardware']}
+  };
+  for(let pe=0;pe<4;pe++) {
+    const prefix='pe'+pe+'-';
+    const label='PE '+pe+' / PRIVATE UNIT';
+    info[prefix+'scalar']={title:'PE '+pe+' · Scalar',label,description:'PE '+pe+' 内的一个标量单元。四个 PE 各自拥有一个。',facts:['归属：PE '+pe+'。','数量：每 PE 1 个，全核 4 个。','其结构位置在 PE 内；本图不展开取指、译码或发射流水线。'],refs:['hardware']};
+    info[prefix+'cell']={title:'PE '+pe+' · CELL register',label:'PE '+pe+' / 256 KB PRIVATE REGISTER',description:'PE '+pe+' 私有的 256 KB CELL register，也是 Vec 消费共享数据所需的中转寄存器。',facts:['CELL 向 Cube 提供输入；Cube 结果通过 Fixpipe 写回 CELL。','CELL 与 Shared 双向搬运，并有通路连接核外 100 MB L1 Buffer；Vec 经 CELL 中转。','这里的 256 KB 是整组寄存器资源；单个 Tile 的 shape、valid region 与容量由 API 另行描述。'],refs:['hardware','tile','manual']};
+    info[prefix+'cube']={title:'PE '+pe+' · Cube',label,description:'PE '+pe+' 内的 Cube 接收 CELL 输入，也能直接访问 Shared；结果经 Fixpipe 写回 CELL。',facts:['数量：每 PE 1 个，全核 4 个。','CELL → Cube 输入与 Cube → Fixpipe → CELL 写回是两条独立通路。','写回链为 Cube → Fixpipe → CELL，Vec 继续通过 CELL 消费数据。'],refs:['hardware','ops','asm']};
+    info[prefix+'fixpipe']={title:'PE '+pe+' · Fixpipe',label:'PE '+pe+' / CUBE → CELL',description:'Fixpipe 位于本 PE 的 Cube 到 CELL register 的结果写回通道上。',facts:['输入端：Cube 的结果输出。','输出端：本 PE 的 CELL register。','图中使用两段单向箭头明确 Cube → Fixpipe → CELL；没有画出绕过 Fixpipe 的 Cube 直写 CELL 路径。'],refs:['hardware']};
+    ['v-int','v-fma','v-lnexp'].forEach(name=>{
+      info[prefix+name]={title:'PE '+pe+' · '+name,label,description:name+' 从本 PE 的 CELL register 读取数据，并将结果写回 CELL；通过 CELL 中转访问共享数据。',facts:['同一 PE 的三个 Vec 分别为 v-int、v-fma、v-lnexp。','共享数据可经 Shared → CELL → Vec 消费；Cube 结果则经 Fixpipe → CELL → Vec 消费。','API 的 VEC / SFU 分类到具体 Vec 单元的分派仍需对应映射资料。'],refs:['hardware','catalog']};
+    });
+  }
+  function html(tag, attrs, content) {
+    const el=document.createElement(tag);
+    Object.entries(attrs||{}).forEach(([key,value])=>el.setAttribute(key,value));
+    if(content!==undefined) el.textContent=content;
+    return el;
+  }
+  let mode='all';
+  function selectNode(id) {
+    const data=info[id]; if(!data) return;
+    svg.querySelectorAll('[data-node]').forEach(node=>{
+      const selected=node.dataset.node===id;
+      node.classList.toggle('selected',selected); node.setAttribute('aria-pressed',String(selected));
+    });
+    const panel=document.getElementById('inspector');panel.replaceChildren();
+    const intro=html('div');intro.append(html('p',{class:'kicker'},data.label),html('h2',{},data.title),html('p',{},data.description));
+    const facts=html('div');facts.append(html('h3',{},'组成与归属'));const list=html('ul');data.facts.forEach(text=>list.append(html('li',{},text)));facts.append(list);
+    const sources=html('div',{class:'source-column'});sources.append(html('h3',{},'依据与接口参考'));const links=html('div',{class:'sources'});data.refs.forEach(key=>links.append(html('a',{href:refs[key][1]},refs[key][0])));sources.append(links);
+    panel.append(intro,facts,sources);
+  }
+  const scenarios={
+    all:{title:'核内计算与核外 L1 的数据连接',description:'核内保留 CELL → Cube 输入、Cube → Fixpipe → CELL 写回与 Shared ↔ CELL 搬运。核外 100 MB L1 Buffer 分别连接四个 CELL 和 Shared。',selected:'core',steps:[['CELL → Cube','独立的输入通道，向下箭头指向 Cube。'],['Cube → Fixpipe → CELL','结果经 Fixpipe 返回 CELL。'],['Shared ↔ CELL','沿 PE 外侧的双向通道搬运数据。'],['L1 Buffer','核外 100 MB，连接 CELL 和 Shared。']]},
+    pe0:{title:'PE 0 内部：CELL 供数，Cube 经 Fixpipe 写回',description:'高亮 PE 0 内部通路：左侧是 CELL → Cube 输入，中间经 Fixpipe 返回 CELL，右侧分支连接三个 Vec。',selected:'pe0-cell',steps:[['CELL 输入','CELL → Cube，独立于 Fixpipe 写回通路。'],['Cube 计算','使用输入数据进行矩阵计算。'],['Fixpipe 写回','Cube → Fixpipe → CELL。'],['Vec ↔ CELL','三个 Vec 从 CELL 读取数据，并将结果写回 CELL。']]},
+    shared:{title:'Shared ↔ CELL 搬运；Cube 保留直接访问',description:'各 PE 都有两类共享连接：Cube ↔ Shared，以及 CELL ↔ Shared。Vec 从 CELL 消费搬运后的数据，不必经过 Cube 计算。',selected:'shared',steps:[['Shared ↔ CELL','寄存器之间的双向搬运通路。'],['CELL ↔ Vec','Vec 通过 CELL 读取数据，结果写回 CELL。'],['CELL → Cube','搬入 CELL 的数据也可作为 Cube 输入。'],['Cube ↔ Shared','Cube 的直接访问通路继续保留。']]},
+    l1:{title:'核外 L1 Buffer：连接 CELL 与 Shared',description:'高亮右侧 L1 与四个 PE 的 CELL register、核内 Shared register 之间的五条逻辑通路。图中不添加直接连接 Cube 或 Vec 的 L1 通路。',selected:'l1',steps:[['100 MB','一个核外 L1 Buffer。'],['CELL register','分别连接 PE 0、1、2、3 的私有 CELL。'],['Shared register','独立通路连接核内共享寄存器。'],['连通关系','未指定传输方向和物理端口数量。']]}
+  };
+  function setMode(next) {
+    mode=next;const data=scenarios[mode];
+    document.querySelectorAll('[data-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));
+    svg.querySelectorAll('[data-pe-shell]').forEach(shell=>shell.classList.toggle('muted',mode==='pe0' && shell.dataset.peShell!=='0'));
+    svg.querySelectorAll('[data-node]').forEach(node=>node.classList.toggle('muted',mode==='pe0' && ['shared','l1'].includes(node.dataset.node)));
+    svg.querySelectorAll('[data-wire]').forEach(path=>{
+      const shared=path.dataset.wire.endsWith('-shared');
+      const control=path.classList.contains('control-wire');
+      const l1=path.dataset.wire.endsWith('-l1');
+      path.classList.toggle('active',(mode==='l1' && l1)||(mode==='shared' && !control && !l1)||(mode==='pe0' && path.dataset.wire.startsWith('pe0-') && !shared && !l1));
+      path.classList.toggle('muted',(mode==='pe0' && (shared||l1))||(mode==='shared' && (control||l1))||(mode==='l1' && !l1));
+    });
+    document.getElementById('scenario-title').textContent=data.title;
+    document.getElementById('scenario-description').textContent=data.description;
+    const steps=document.getElementById('scenario-steps');steps.replaceChildren();
+    data.steps.forEach(([title,body])=>{const li=html('li');li.append(html('b',{},title),html('span',{},body));steps.append(li)});
+    selectNode(data.selected);
+  }
+  function activateNode(node) {
+    // Reveal a newly selected module if it was dimmed by the current focus mode.
+    if(mode==='pe0' && node.dataset.pe!=='0' && node.dataset.node!=='shared') setMode('all');
+    else if(mode==='pe0' && node.dataset.node==='shared') setMode('shared');
+    selectNode(node.dataset.node);
+  }
+  svg.addEventListener('click',event=>{const node=event.target.closest('[data-node]');if(node) activateNode(node)});
+  svg.addEventListener('keydown',event=>{const node=event.target.closest('[data-node]');if(node && ['Enter',' '].includes(event.key)){event.preventDefault();activateNode(node)}});
+  document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>setMode(button.dataset.mode)));
+  const tabs=[...document.querySelectorAll('[role="tab"]')];
+  function activateTab(target){tabs.forEach(tab=>{const selected=tab===target;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;document.getElementById(tab.getAttribute('aria-controls')).hidden=!selected})}
+  tabs.forEach((tab,index)=>{
+    tab.addEventListener('click',()=>activateTab(tab));
+    tab.addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+(event.key==='ArrowRight'?1:tabs.length-1))%tabs.length;activateTab(tabs[next]);tabs[next].focus()}});
+  });
+  document.getElementById('theme-toggle').addEventListener('click',event=>{const dark=document.documentElement.dataset.theme!=='dark';document.documentElement.dataset.theme=dark?'dark':'light';event.currentTarget.textContent=dark?'浅色模式':'深色模式';event.currentTarget.setAttribute('aria-pressed',String(dark))});
+  document.getElementById('print-button').addEventListener('click',()=>window.print());
+  setMode('all');
+})();
+</script>
+</body>
+</html>
